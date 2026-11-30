@@ -1,13 +1,9 @@
 # AI-Based Cybersecurity Threat Detection and Log Monitoring Platform
 
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/downloads/)
-
 [![Flask](https://img.shields.io/badge/framework-Flask-black.svg)](https://flask.palletsprojects.com/)
-
 [![Scikit-Learn](https://img.shields.io/badge/ML-Isolation%20Forest-orange.svg)](https://scikit-learn.org/)
-
 [![Database](https://img.shields.io/badge/database-SQLite%203-lightgrey.svg)](https://www.sqlite.org/)
-
 [![Tests](https://img.shields.io/badge/tests-32%20passed-success.svg)](https://pytest.org/)
 
 A full-stack, enterprise-grade Security Operations Center (SOC) web application designed for real-time telemetry analysis, rule-based threat detection, machine learning anomaly detection, incident response, and executive compliance reporting.
