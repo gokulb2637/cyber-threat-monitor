@@ -30,10 +30,10 @@
         {% for r in rules %}
           <tr>
             <td>
-              <div class="fw-semibold text-white">{{ r.rule_name }}</div>
+              <div class="fw-semibold text-soc-main">{{ r.rule_name }}</div>
             </td>
             <td>
-              <span class="badge bg-dark border border-secondary text-info font-monospace">{{ r.rule_type }}</span>
+              <span class="badge bg-soc-subtle border-soc text-soc-muted font-monospace">{{ r.rule_type }}</span>
             </td>
             <td class="font-monospace fw-bold">{{ r.threshold|int if r.threshold == r.threshold|int else r.threshold }}</td>
             <td class="small text-muted font-monospace">{{ r.time_window }}s</td>
@@ -56,23 +56,23 @@
               <!-- Edit Rule Modal -->
               <div class="modal fade" id="editRuleModal{{ r.id }}" tabindex="-1" aria-hidden="true">
                 <div class="modal-dialog modal-dialog-centered">
-                  <div class="modal-content bg-dark border border-secondary text-white">
+                  <div class="modal-content modal-soc">
                     <form method="POST" action="{{ url_for('settings.update_rule', rule_id=r.id) }}">
-                      <div class="modal-header border-secondary">
-                        <h5 class="modal-title">Configure {{ r.rule_name }}</h5>
-                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                      <div class="modal-header">
+                        <h5 class="modal-title text-soc-main">Configure {{ r.rule_name }}</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                       </div>
                       <div class="modal-body">
                         <div class="mb-3">
-                          <label class="form-label text-muted small">Threshold Value</label>
+                          <label class="form-label text-soc-muted small">Threshold Value</label>
                           <input type="number" step="any" class="form-control" name="threshold" value="{{ r.threshold }}" required>
                         </div>
                         <div class="mb-3">
-                          <label class="form-label text-muted small">Time Window (Seconds)</label>
+                          <label class="form-label text-soc-muted small">Time Window (Seconds)</label>
                           <input type="number" class="form-control" name="time_window" value="{{ r.time_window }}" required>
                         </div>
                         <div class="mb-3">
-                          <label class="form-label text-muted small">Severity Level</label>
+                          <label class="form-label text-soc-muted small">Severity Level</label>
                           <select class="form-select" name="severity">
                             <option value="CRITICAL" {% if r.severity == 'CRITICAL' %}selected{% endif %}>CRITICAL</option>
                             <option value="HIGH" {% if r.severity == 'HIGH' %}selected{% endif %}>HIGH</option>
@@ -81,11 +81,11 @@
                           </select>
                         </div>
                         <div class="form-check form-switch mb-2">
-                          <input class="form-check-input bg-dark border-secondary" type="checkbox" id="switch{{ r.id }}" name="is_enabled" {% if r.is_enabled %}checked{% endif %}>
-                          <label class="form-check-label text-white small" for="switch{{ r.id }}">Rule Enabled & Active</label>
+                          <input class="form-check-input" type="checkbox" id="switch{{ r.id }}" name="is_enabled" {% if r.is_enabled %}checked{% endif %}>
+                          <label class="form-check-label text-soc-main small" for="switch{{ r.id }}">Rule Enabled & Active</label>
                         </div>
                       </div>
-                      <div class="modal-footer border-secondary">
+                      <div class="modal-footer">
                         <button type="button" class="btn btn-soc-outline btn-sm" data-bs-dismiss="modal">Cancel</button>
                         <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
                       </div>

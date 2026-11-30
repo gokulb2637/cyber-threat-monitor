@@ -10,7 +10,7 @@
     <form method="GET" action="{{ url_for('incidents.incidents_view') }}" class="row g-3 align-items-center">
       <div class="col-md-3">
         <div class="input-group">
-          <span class="input-group-text bg-dark border-secondary text-muted"><i class="bi bi-search"></i></span>
+          <span class="input-group-text"><i class="bi bi-search"></i></span>
           <input type="text" class="form-control" name="search" placeholder="Search IP, type, description..." value="{{ search }}">
         </div>
       </div>
@@ -81,19 +81,19 @@
             <tr>
               <td class="font-monospace text-muted">#{{ inc.id }}</td>
               <td>
-                <span class="fw-semibold text-white">{{ inc.incident_type.replace('_', ' ') }}</span>
-                <div class="text-muted small text-truncate" style="max-width: 250px;" title="{{ inc.description }}">
+                <span class="fw-semibold text-soc-main">{{ inc.incident_type.replace('_', ' ') }}</span>
+                <div class="text-soc-muted small text-truncate" style="max-width: 250px;" title="{{ inc.description }}">
                   {{ inc.description }}
                 </div>
               </td>
               <td>
-                <span class="badge bg-dark border border-secondary text-info font-monospace">{{ inc.source_ip }}</span>
+                <span class="badge-ip">{{ inc.source_ip }}</span>
               </td>
               <td>
                 <span class="badge badge-{{ inc.severity.lower() }}">{{ inc.severity }}</span>
               </td>
               <td>
-                <span class="badge bg-dark border border-secondary text-muted">{{ inc.detection_method.replace('_', ' ') }}</span>
+                <span class="badge bg-soc-subtle border-soc text-soc-muted">{{ inc.detection_method.replace('_', ' ') }}</span>
               </td>
               <td class="small text-muted text-nowrap">
                 <div><i class="bi bi-arrow-right-short text-success"></i> {{ inc.first_detected.strftime('%m-%d %H:%M') if inc.first_detected else '-' }}</div>
@@ -103,7 +103,7 @@
                 <span class="badge badge-{{ inc.status.lower().replace(' ', '') }}">{{ inc.status }}</span>
               </td>
               <td>
-                <span class="badge bg-dark border border-secondary text-light">
+                <span class="badge bg-soc-subtle border-soc text-soc-main">
                   <i class="bi bi-chat-left-text me-1"></i> {{ inc.notes.count() }}
                 </span>
               </td>

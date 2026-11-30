@@ -188,7 +188,7 @@
                   <td class="font-monospace text-muted">#{{ inc.id }}</td>
                   <td>{{ inc.last_detected.strftime('%m-%d %H:%M:%S') if inc.last_detected else '-' }}</td>
                   <td>
-                    <span class="badge bg-dark border border-secondary text-info font-monospace">{{ inc.source_ip }}</span>
+                    <span class="badge-ip">{{ inc.source_ip }}</span>
                   </td>
                   <td>
                     <span class="fw-semibold">{{ inc.incident_type.replace('_', ' ') }}</span>

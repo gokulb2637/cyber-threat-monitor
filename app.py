@@ -26,14 +26,48 @@ def create_app(config_name="default"):
     db.init_app(app)
 
     login_manager = LoginManager()
-    login_manager.login_view = "auth.login"
-    login_manager.login_message = "Please authenticate to access the SOC Security Portal."
-    login_manager.login_message_category = "warning"
+    # Mini-project operates in open SOC console mode without login barrier
+    login_manager.login_view = None
+    login_manager.login_message = None
+
+    class SOCAnonymousUser:
+        """Default active SOC operator profile when no user session is explicitly authenticated."""
+        id = 1
+        username = "admin"
+        role = "Administrator"
+        is_authenticated = True
+        is_active = True
+        is_anonymous = False
+
+        def get_id(self):
+            return "1"
+
+        def check_password(self, password):
+            user = db.session.get(User, 1)
+            return user.check_password(password) if user else False
+
+        def set_password(self, password):
+            user = db.session.get(User, 1)
+            if user:
+                user.set_password(password)
+
+    login_manager.anonymous_user = SOCAnonymousUser
     login_manager.init_app(app)
 
     @login_manager.user_loader
     def load_user(user_id):
         return db.session.get(User, int(user_id))
+
+    @app.before_request
+    def ensure_authenticated_session():
+        """Ensure an active SOC Administrator user is loaded for all operations."""
+        from flask_login import current_user, login_user
+        if not current_user.is_authenticated or current_user.is_anonymous:
+            admin_user = User.query.filter_by(username="admin").first()
+            if not admin_user:
+                admin_user = User.query.first()
+            if admin_user:
+                login_user(admin_user)
 
     # Register Blueprints
     from routes import (

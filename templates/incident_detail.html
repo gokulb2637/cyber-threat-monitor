@@ -23,35 +23,35 @@
         <span class="badge badge-{{ incident.severity.lower() }}">{{ incident.severity }}</span>
       </div>
       <div class="card-body">
-        <h5 class="text-white mb-2">{{ incident.incident_type.replace('_', ' ') }}</h5>
-        <p class="text-muted small mb-4">{{ incident.description }}</p>
+        <h5 class="text-soc-main mb-2">{{ incident.incident_type.replace('_', ' ') }}</h5>
+        <p class="text-soc-muted small mb-4">{{ incident.description }}</p>
 
         <div class="list-group list-group-flush bg-transparent">
-          <div class="list-group-item bg-transparent border-secondary text-muted d-flex justify-content-between px-0">
+          <div class="list-group-item bg-transparent border-soc text-soc-muted d-flex justify-content-between px-0">
             <span>Source IP Address:</span>
-            <span class="font-monospace text-info fw-bold">{{ incident.source_ip }}</span>
+            <span class="badge-ip">{{ incident.source_ip }}</span>
           </div>
-          <div class="list-group-item bg-transparent border-secondary text-muted d-flex justify-content-between px-0">
+          <div class="list-group-item bg-transparent border-soc text-soc-muted d-flex justify-content-between px-0">
             <span>Detection Method:</span>
-            <span class="text-light">{{ incident.detection_method.replace('_', ' ') }}</span>
+            <span class="text-soc-main">{{ incident.detection_method.replace('_', ' ') }}</span>
           </div>
-          <div class="list-group-item bg-transparent border-secondary text-muted d-flex justify-content-between px-0">
+          <div class="list-group-item bg-transparent border-soc text-soc-muted d-flex justify-content-between px-0">
             <span>Observed Value:</span>
             <span class="text-warning fw-semibold">{{ incident.observed_value or 'N/A' }}</span>
           </div>
-          <div class="list-group-item bg-transparent border-secondary text-muted d-flex justify-content-between px-0">
+          <div class="list-group-item bg-transparent border-soc text-soc-muted d-flex justify-content-between px-0">
             <span>Configured Threshold:</span>
-            <span class="text-light">{{ incident.threshold_value or 'N/A' }}</span>
+            <span class="text-soc-main">{{ incident.threshold_value or 'N/A' }}</span>
           </div>
-          <div class="list-group-item bg-transparent border-secondary text-muted d-flex justify-content-between px-0">
+          <div class="list-group-item bg-transparent border-soc text-soc-muted d-flex justify-content-between px-0">
             <span>First Detected:</span>
-            <span class="text-light font-monospace small">{{ incident.first_detected.strftime('%Y-%m-%d %H:%M:%S UTC') if incident.first_detected else '-' }}</span>
+            <span class="text-soc-main font-monospace small">{{ incident.first_detected.strftime('%Y-%m-%d %H:%M:%S UTC') if incident.first_detected else '-' }}</span>
           </div>
-          <div class="list-group-item bg-transparent border-secondary text-muted d-flex justify-content-between px-0">
+          <div class="list-group-item bg-transparent border-soc text-soc-muted d-flex justify-content-between px-0">
             <span>Latest Observed:</span>
-            <span class="text-light font-monospace small">{{ incident.last_detected.strftime('%Y-%m-%d %H:%M:%S UTC') if incident.last_detected else '-' }}</span>
+            <span class="text-soc-main font-monospace small">{{ incident.last_detected.strftime('%Y-%m-%d %H:%M:%S UTC') if incident.last_detected else '-' }}</span>
           </div>
-          <div class="list-group-item bg-transparent border-secondary text-muted d-flex justify-content-between px-0">
+          <div class="list-group-item bg-transparent border-soc text-soc-muted d-flex justify-content-between px-0">
             <span>Current Status:</span>
             <span class="badge badge-{{ incident.status.lower().replace(' ', '') }}">{{ incident.status }}</span>
           </div>
@@ -102,7 +102,7 @@
                   <span class="fw-semibold text-primary small"><i class="bi bi-person me-1"></i>{{ n.author_username }}</span>
                   <span class="text-dim small">{{ n.created_at.strftime('%Y-%m-%d %H:%M:%S') if n.created_at else '-' }}</span>
                 </div>
-                <div class="text-light small">{{ n.note }}</div>
+                <div class="text-soc-main small">{{ n.note }}</div>
               </div>
             {% endfor %}
           </div>
@@ -123,7 +123,7 @@
           <i class="bi bi-list-check text-success"></i>
           <span>Correlated Source Log Events ({{ associated_logs|length }})</span>
         </div>
-        <span class="badge bg-dark border border-secondary text-info font-monospace">{{ incident.source_ip }}</span>
+        <span class="badge-ip">{{ incident.source_ip }}</span>
       </div>
       <div class="table-responsive" style="max-height: 700px; overflow-y: auto;">
         <table class="table table-soc">
@@ -144,7 +144,7 @@
                   <td class="small text-muted font-monospace text-nowrap">{{ log.timestamp.strftime('%H:%M:%S') if log.timestamp else '-' }}</td>
                   <td>
                     {% if log.http_method %}
-                      <span class="badge bg-dark text-white">{{ log.http_method }}</span>
+                      <span class="badge bg-soc-subtle border-soc text-soc-main">{{ log.http_method }}</span>
                     {% else %}-{% endif %}
                   </td>
                   <td class="text-truncate" style="max-width: 140px;" title="{{ log.requested_resource }}">

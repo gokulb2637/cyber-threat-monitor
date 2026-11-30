@@ -1,6 +1,6 @@
 from datetime import datetime, timezone, timedelta
 from flask import Blueprint, render_template, jsonify, request
-from flask_login import login_required, current_user
+from flask_login import current_user
 from sqlalchemy import func
 from database.db import db
 from database.models import Log, Incident, Alert, BlockedIP, AuditLog
@@ -10,7 +10,6 @@ dashboard_bp = Blueprint("dashboard", __name__)
 
 @dashboard_bp.route("/")
 @dashboard_bp.route("/dashboard")
-@login_required
 def dashboard_view():
     recent_incidents = Incident.query.order_by(Incident.last_detected.desc()).limit(8).all()
     recent_activities = AuditLog.query.order_by(AuditLog.timestamp.desc()).limit(6).all()
@@ -22,7 +21,6 @@ def dashboard_view():
 
 
 @dashboard_bp.route("/api/statistics")
-@login_required
 def api_statistics():
     """Returns actual counts for the six dashboard metric cards."""
     total_logs = Log.query.count()
@@ -48,7 +46,6 @@ def api_statistics():
 
 
 @dashboard_bp.route("/api/event-trends")
-@login_required
 def api_event_trends():
     """Returns time-series event counts. Supports ?interval=hourly or ?interval=daily."""
     interval = request.args.get("interval", "hourly").lower()
@@ -79,7 +76,6 @@ def api_event_trends():
 
 
 @dashboard_bp.route("/api/severity-distribution")
-@login_required
 def api_severity_distribution():
     """Returns counts for Incident Severity distribution (Critical, High, Medium, Low)."""
     crit = Incident.query.filter_by(severity="CRITICAL").count()
@@ -95,7 +91,6 @@ def api_severity_distribution():
 
 
 @dashboard_bp.route("/api/event-categories")
-@login_required
 def api_event_categories():
     """Returns incident counts grouped by detection category."""
     cats = {
@@ -115,7 +110,6 @@ def api_event_categories():
 
 
 @dashboard_bp.route("/api/login-activity")
-@login_required
 def api_login_activity():
     """Returns successful vs failed login counts."""
     success = Log.query.filter_by(event_type="LOGIN_SUCCESS").count()
@@ -129,7 +123,6 @@ def api_login_activity():
 
 
 @dashboard_bp.route("/api/recent-activities")
-@login_required
 def api_recent_activities():
     """Returns actual activity feed items."""
     audits = AuditLog.query.order_by(AuditLog.timestamp.desc()).limit(10).all()
