@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block title %}Incident #{{ incident.id }} - Investigation Console{% endblock %}
+{% block page_title %}Incident Investigation Console #{{ incident.id }}{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+  <a href="{{ url_for('incidents.incidents_view') }}" class="btn btn-soc-outline btn-sm">
+    <i class="bi bi-arrow-left me-1"></i> Back to Incident History
+  </a>
+</div>
+
+<div class="row g-4">
+  <!-- Left Column: Incident Overview & Status Controls -->
+  <div class="col-lg-5">
+    <!-- Incident Overview Card -->
+    <div class="card card-soc">
+      <div class="card-header">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-shield-lock text-primary"></i>
+          <span>Threat Profile & Metadata</span>
+        </div>
+        <span class="badge badge-{{ incident.severity.lower() }}">{{ incident.severity }}</span>
+      </div>
+      <div class="card-body">
+        <h5 class="text-white mb-2">{{ incident.incident_type.replace('_', ' ') }}</h5>
+        <p class="text-muted small mb-4">{{ incident.description }}</p>
+
+        <div class="list-group list-group-flush bg-transparent">
+          <div class="list-group-item bg-transparent border-secondary text-muted d-flex justify-content-between px-0">
+            <span>Source IP Address:</span>
+            <span class="font-monospace text-info fw-bold">{{ incident.source_ip }}</span>
+          </div>
+          <div class="list-group-item bg-transparent border-secondary text-muted d-flex justify-content-between px-0">
+            <span>Detection Method:</span>
+            <span class="text-light">{{ incident.detection_method.replace('_', ' ') }}</span>
+          </div>
+          <div class="list-group-item bg-transparent border-secondary text-muted d-flex justify-content-between px-0">
+            <span>Observed Value:</span>
+            <span class="text-warning fw-semibold">{{ incident.observed_value or 'N/A' }}</span>
+          </div>
+          <div class="list-group-item bg-transparent border-secondary text-muted d-flex justify-content-between px-0">
+            <span>Configured Threshold:</span>
+            <span class="text-light">{{ incident.threshold_value or 'N/A' }}</span>
+          </div>
+          <div class="list-group-item bg-transparent border-secondary text-muted d-flex justify-content-between px-0">
+            <span>First Detected:</span>
+            <span class="text-light font-monospace small">{{ incident.first_detected.strftime('%Y-%m-%d %H:%M:%S UTC') if incident.first_detected else '-' }}</span>
+          </div>
+          <div class="list-group-item bg-transparent border-secondary text-muted d-flex justify-content-between px-0">
+            <span>Latest Observed:</span>
+            <span class="text-light font-monospace small">{{ incident.last_detected.strftime('%Y-%m-%d %H:%M:%S UTC') if incident.last_detected else '-' }}</span>
+          </div>
+          <div class="list-group-item bg-transparent border-secondary text-muted d-flex justify-content-between px-0">
+            <span>Current Status:</span>
+            <span class="badge badge-{{ incident.status.lower().replace(' ', '') }}">{{ incident.status }}</span>
+          </div>
+        </div>
+
+        <!-- Status Change Form -->
+        <hr class="border-secondary my-4">
+        <form method="POST" action="{{ url_for('incidents.update_status', incident_id=incident.id) }}">
+          <label class="form-label text-muted small fw-semibold">Update Incident Workflow Status</label>
+          <div class="input-group">
+            <select class="form-select" name="status">
+              <option value="Open" {% if incident.status == 'Open' %}selected{% endif %}>Open (Triage Required)</option>
+              <option value="Investigating" {% if incident.status == 'Investigating' %}selected{% endif %}>Investigating (In Progress)</option>
+              <option value="Resolved" {% if incident.status == 'Resolved' %}selected{% endif %}>Resolved (Remediated)</option>
+              <option value="False Positive" {% if incident.status == 'False Positive' %}selected{% endif %}>False Positive (Closed)</option>
+            </select>
+            <button type="submit" class="btn btn-primary">Update</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Investigation Notes Card -->
+    <div class="card card-soc mt-4">
+      <div class="card-header">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-journal-text text-info"></i>
+          <span>Investigation Audit & Notes</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <!-- Add Note Form -->
+        <form method="POST" action="{{ url_for('incidents.add_note', incident_id=incident.id) }}" class="mb-4">
+          <div class="mb-2">
+            <textarea class="form-control" name="note" rows="3" placeholder="Enter forensic findings, analyst triage steps, or remediation notes..." required></textarea>
+          </div>
+          <button type="submit" class="btn btn-soc-outline btn-sm w-100">
+            <i class="bi bi-plus-circle me-1"></i> Add Analyst Note
+          </button>
+        </form>
+
+        <!-- Notes Timeline -->
+        {% if notes %}
+          <div class="list-group list-group-flush bg-transparent">
+            {% for n in notes %}
+              <div class="list-group-item bg-transparent border-secondary px-0 py-3">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <span class="fw-semibold text-primary small"><i class="bi bi-person me-1"></i>{{ n.author_username }}</span>
+                  <span class="text-dim small">{{ n.created_at.strftime('%Y-%m-%d %H:%M:%S') if n.created_at else '-' }}</span>
+                </div>
+                <div class="text-light small">{{ n.note }}</div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="text-muted small text-center py-3">
+            <i class="bi bi-chat-square-dots me-1"></i> No investigation notes recorded yet.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column: Associated Log Records Table -->
+  <div class="col-lg-7">
+    <div class="card card-soc">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-list-check text-success"></i>
+          <span>Correlated Source Log Events ({{ associated_logs|length }})</span>
+        </div>
+        <span class="badge bg-dark border border-secondary text-info font-monospace">{{ incident.source_ip }}</span>
+      </div>
+      <div class="table-responsive" style="max-height: 700px; overflow-y: auto;">
+        <table class="table table-soc">
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Method</th>
+              <th>Resource</th>
+              <th>Status</th>
+              <th>Event</th>
+              <th>Raw Message</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if associated_logs %}
+              {% for log in associated_logs %}
+                <tr>
+                  <td class="small text-muted font-monospace text-nowrap">{{ log.timestamp.strftime('%H:%M:%S') if log.timestamp else '-' }}</td>
+                  <td>
+                    {% if log.http_method %}
+                      <span class="badge bg-dark text-white">{{ log.http_method }}</span>
+                    {% else %}-{% endif %}
+                  </td>
+                  <td class="text-truncate" style="max-width: 140px;" title="{{ log.requested_resource }}">
+                    <code>{{ log.requested_resource or '-' }}</code>
+                  </td>
+                  <td>
+                    {% if log.status_code %}
+                      <span class="badge {% if log.status_code < 400 %}bg-success{% elif log.status_code in [401, 403] %}bg-warning{% else %}bg-danger{% endif %} bg-opacity-25 text-light">
+                        {{ log.status_code }}
+                      </span>
+                    {% else %}-{% endif %}
+                  </td>
+                  <td>
+                    <span class="badge badge-{{ 'critical' if log.event_type == 'LOGIN_FAILED' else ('high' if log.event_type == 'ACCESS_DENIED' else 'low') }}">
+                      {{ log.event_type }}
+                    </span>
+                  </td>
+                  <td class="small text-muted text-truncate" style="max-width: 180px;" title="{{ log.raw_message }}">
+                    {{ log.raw_message }}
+                  </td>
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="6" class="text-center py-4 text-muted">
+                  No individual log lines found matching this time window.
+                </td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

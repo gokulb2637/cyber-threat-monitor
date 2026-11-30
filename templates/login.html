@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}Sign In - SOC Threat Monitor{% endblock %}
+
+{% block unauth_content %}
+<div class="container">
+  <div class="row justify-content-center">
+    <div class="col-md-5 col-lg-4">
+      <div class="text-center mb-4">
+        <div class="d-inline-flex p-3 rounded-circle bg-primary bg-opacity-10 text-primary mb-3">
+          <i class="bi bi-shield-lock-fill" style="font-size: 2.5rem;"></i>
+        </div>
+        <h3 class="fw-bold text-white mb-1">Aegis SOC Portal</h3>
+        <p class="text-muted small">AI-Based Cybersecurity Threat Detection & Monitoring</p>
+      </div>
+
+      <!-- Flash Messages -->
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show border-0" role="alert">
+              {{ message }}
+              <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <div class="card card-soc p-4 shadow-lg">
+        <form method="POST" action="{{ url_for('auth.login') }}">
+          <div class="mb-3">
+            <label for="username" class="form-label text-muted small fw-semibold">Operator Username</label>
+            <div class="input-group">
+              <span class="input-group-text bg-dark border-secondary text-muted"><i class="bi bi-person"></i></span>
+              <input type="text" class="form-control" id="username" name="username" placeholder="e.g. admin" required autofocus>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="password" class="form-label text-muted small fw-semibold">Security Password</label>
+            <div class="input-group">
+              <span class="input-group-text bg-dark border-secondary text-muted"><i class="bi bi-key"></i></span>
+              <input type="password" class="form-control" id="password" name="password" placeholder="••••••••" required>
+              <button class="btn btn-soc-outline" type="button" id="togglePasswordBtn">
+                <i class="bi bi-eye" id="togglePasswordIcon"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center mb-4">
+            <div class="form-check">
+              <input class="form-check-input bg-dark border-secondary" type="checkbox" id="remember" name="remember">
+              <label class="form-check-label text-muted small" for="remember">Remember session</label>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+            <i class="bi bi-box-arrow-in-right me-1"></i> Authenticate to Console
+          </button>
+        </form>
+
+        <div class="mt-4 p-3 rounded bg-dark border border-secondary text-center">
+          <span class="badge bg-primary mb-1">Demo Administrator</span>
+          <div class="small text-muted font-monospace mt-1">Username: <b>admin</b> | Password: <b>admin</b></div>
+        </div>
+      </div>
+
+      <div class="text-center mt-4 text-dim small">
+        &copy; {{ current_year }} Aegis SOC Threat Detection Platform. Defensive monitoring only.
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Show / Hide password toggle
+  const toggleBtn = document.getElementById("togglePasswordBtn");
+  const passwordInput = document.getElementById("password");
+  const toggleIcon = document.getElementById("togglePasswordIcon");
+
+  if (toggleBtn && passwordInput && toggleIcon) {
+    toggleBtn.addEventListener("click", function () {
+      if (passwordInput.type === "password") {
+        passwordInput.type = "text";
+        toggleIcon.classList.replace("bi-eye", "bi-eye-slash");
+      } else {
+        passwordInput.type = "password";
+        toggleIcon.classList.replace("bi-eye-slash", "bi-eye");
+      }
+    });
+  }
+</script>
+{% endblock %}

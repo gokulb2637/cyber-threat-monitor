@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+
+{% block title %}Analyzed Logs{% endblock %}
+{% block page_title %}Security Log Explorer{% endblock %}
+
+{% block content %}
+<!-- Filtering Bar -->
+<div class="card card-soc mb-4">
+  <div class="card-body">
+    <form method="GET" action="{{ url_for('logs.logs_view') }}" class="row g-3 align-items-center">
+      <div class="col-md-4">
+        <div class="input-group">
+          <span class="input-group-text bg-dark border-secondary text-muted"><i class="bi bi-search"></i></span>
+          <input type="text" class="form-control" name="search" placeholder="Search IP, URI, user, message..." value="{{ search }}">
+        </div>
+      </div>
+
+      <div class="col-md-3">
+        <select class="form-select" name="event_type">
+          <option value="">All Event Categories</option>
+          {% for ev in distinct_types %}
+            <option value="{{ ev }}" {% if selected_event_type == ev %}selected{% endif %}>{{ ev }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-md-3">
+        <input type="text" class="form-control" name="ip" placeholder="Filter by exact IP..." value="{{ selected_ip }}">
+      </div>
+
+      <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primary w-100">
+          <i class="bi bi-funnel me-1"></i> Filter
+        </button>
+        <a href="{{ url_for('logs.logs_view') }}" class="btn btn-soc-outline">Reset</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Logs Table Card -->
+<div class="card card-soc">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <div>
+      <i class="bi bi-list-columns-reverse text-primary me-2"></i>
+      <span>Parsed Log Records (Total: {{ pagination.total }})</span>
+    </div>
+    <span class="text-muted small">Showing page {{ pagination.page }} of {{ pagination.pages }}</span>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-soc">
+      <thead>
+        <tr>
+          <th>Timestamp (UTC)</th>
+          <th>Source IP</th>
+          <th>User</th>
+          <th>Method</th>
+          <th>Resource / URI</th>
+          <th>Status</th>
+          <th>Event Type</th>
+          <th>Raw Message</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if logs %}
+          {% for log in logs %}
+            <tr>
+              <td class="text-nowrap small text-muted font-monospace">{{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') if log.timestamp else '-' }}</td>
+              <td>
+                <a href="{{ url_for('logs.logs_view', ip=log.source_ip) }}" class="badge bg-dark border border-secondary text-info text-decoration-none font-monospace">
+                  {{ log.source_ip }}
+                </a>
+              </td>
+              <td>{{ log.username if log.username else '-' }}</td>
+              <td>
+                {% if log.http_method %}
+                  <span class="badge bg-dark border border-secondary text-white">{{ log.http_method }}</span>
+                {% else %}-{% endif %}
+              </td>
+              <td class="text-truncate" style="max-width: 200px;" title="{{ log.requested_resource }}">
+                <code>{{ log.requested_resource if log.requested_resource else '-' }}</code>
+              </td>
+              <td>
+                {% if log.status_code %}
+                  {% if log.status_code < 400 %}
+                    <span class="badge bg-success bg-opacity-25 text-success">{{ log.status_code }}</span>
+                  {% elif log.status_code in [401, 403] %}
+                    <span class="badge bg-warning bg-opacity-25 text-warning">{{ log.status_code }}</span>
+                  {% else %}
+                    <span class="badge bg-danger bg-opacity-25 text-danger">{{ log.status_code }}</span>
+                  {% endif %}
+                {% else %}-{% endif %}
+              </td>
+              <td>
+                {% if log.event_type == 'LOGIN_SUCCESS' %}
+                  <span class="badge badge-normal">LOGIN_SUCCESS</span>
+                {% elif log.event_type == 'LOGIN_FAILED' %}
+                  <span class="badge badge-critical">LOGIN_FAILED</span>
+                {% elif log.event_type == 'ACCESS_DENIED' %}
+                  <span class="badge badge-high">ACCESS_DENIED</span>
+                {% elif log.event_type == 'SUSPICIOUS_ACTIVITY' %}
+                  <span class="badge badge-critical">SUSPICIOUS</span>
+                {% else %}
+                  <span class="badge badge-low">{{ log.event_type }}</span>
+                {% endif %}
+              </td>
+              <td class="text-truncate small text-muted" style="max-width: 250px;" title="{{ log.raw_message }}">
+                {{ log.raw_message }}
+              </td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="8" class="text-center py-4 text-muted">
+              <i class="bi bi-search me-2"></i> No log events matching your search criteria.
+            </td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  {% if pagination.pages > 1 %}
+    <div class="card-footer bg-transparent border-top border-secondary py-3 d-flex justify-content-between align-items-center">
+      <div class="text-muted small">
+        Showing {{ (pagination.page - 1) * pagination.per_page + 1 }} to {{ [pagination.page * pagination.per_page, pagination.total]|min }} of {{ pagination.total }} entries
+      </div>
+      <nav>
+        <ul class="pagination pagination-sm mb-0">
+          {% if pagination.has_prev %}
+            <li class="page-item">
+              <a class="page-link" href="{{ url_for('logs.logs_view', page=pagination.prev_num, search=search, event_type=selected_event_type, ip=selected_ip) }}">&laquo; Prev</a>
+            </li>
+          {% else %}
+            <li class="page-item disabled"><span class="page-link">&laquo; Prev</span></li>
+          {% endif %}
+
+          {% for p in range(1, [pagination.pages + 1, 8]|min) %}
+            <li class="page-item {% if p == pagination.page %}active{% endif %}">
+              <a class="page-link" href="{{ url_for('logs.logs_view', page=p, search=search, event_type=selected_event_type, ip=selected_ip) }}">{{ p }}</a>
+            </li>
+          {% endfor %}
+
+          {% if pagination.has_next %}
+            <li class="page-item">
+              <a class="page-link" href="{{ url_for('logs.logs_view', page=pagination.next_num, search=search, event_type=selected_event_type, ip=selected_ip) }}">Next &raquo;</a>
+            </li>
+          {% else %}
+            <li class="page-item disabled"><span class="page-link">Next &raquo;</span></li>
+          {% endif %}
+        </ul>
+      </nav>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

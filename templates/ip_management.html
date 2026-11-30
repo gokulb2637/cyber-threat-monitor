@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block title %}IP Management{% endblock %}
+{% block page_title %}Suspicious IP & Blacklist Management{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Add to Blacklist Form -->
+  <div class="col-lg-4">
+    <div class="card card-soc">
+      <div class="card-header">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-shield-plus text-danger"></i>
+          <span>Add IP to Threat Blacklist</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('ip_mgmt.add_ip') }}">
+          <div class="mb-3">
+            <label for="ip_address" class="form-label text-muted small fw-semibold">IPv4 or IPv6 Address</label>
+            <input type="text" class="form-control font-monospace" id="ip_address" name="ip_address" placeholder="e.g. 198.51.100.45" required>
+            <div class="text-dim small mt-1">Validated via Python ipaddress module</div>
+          </div>
+
+          <div class="mb-3">
+            <label for="reason" class="form-label text-muted small fw-semibold">Threat Classification / Reason</label>
+            <textarea class="form-control" id="reason" name="reason" rows="3" placeholder="e.g. Malicious port scanner, credential stuffing bot, or external threat actor." required></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-danger w-100">
+            <i class="bi bi-slash-circle me-1"></i> Add to Active Blacklist
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Threat Intel Notice -->
+    <div class="card card-soc mt-4">
+      <div class="card-header">
+        <i class="bi bi-info-square text-info me-2"></i> Defensive Policy Notice
+      </div>
+      <div class="card-body small text-muted">
+        Blacklisted IPs act as configured security indicators. In accordance with system policy, incoming traffic matching these entries generates <b>HIGH</b> severity alerts on the SOC dashboard without initiating offensive network disruption.
+      </div>
+    </div>
+  </div>
+
+  <!-- Blocked IPs Table -->
+  <div class="col-lg-8">
+    <div class="card card-soc">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-shield-slash text-warning"></i>
+          <span>Active Blacklisted IP Indicators ({{ blocked_ips|length }})</span>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-soc">
+          <thead>
+            <tr>
+              <th>IP Address</th>
+              <th>Reason</th>
+              <th>Date Added</th>
+              <th>Matches</th>
+              <th>Last Detected</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if blocked_ips %}
+              {% for ip in blocked_ips %}
+                <tr>
+                  <td>
+                    <span class="badge bg-dark border border-danger text-danger font-monospace fs-6">{{ ip.ip_address }}</span>
+                  </td>
+                  <td>
+                    <span class="text-light small">{{ ip.reason }}</span>
+                  </td>
+                  <td class="small text-muted text-nowrap">
+                    {{ ip.added_at.strftime('%Y-%m-%d') if ip.added_at else '-' }}
+                  </td>
+                  <td>
+                    {% if ip.match_count > 0 %}
+                      <span class="badge bg-danger rounded-pill">{{ ip.match_count }} requests</span>
+                    {% else %}
+                      <span class="badge bg-secondary rounded-pill">0</span>
+                    {% endif %}
+                  </td>
+                  <td class="small text-muted text-nowrap">
+                    {{ ip.last_detected.strftime('%m-%d %H:%M') if ip.last_detected else 'None yet' }}
+                  </td>
+                  <td>
+                    <span class="badge bg-danger bg-opacity-25 text-danger border border-danger">Active</span>
+                  </td>
+                  <td>
+                    <form method="POST" action="{{ url_for('ip_mgmt.delete_ip', ip_id=ip.id) }}" onsubmit="return confirm('Remove IP {{ ip.ip_address }} from blacklist?');">
+                      <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2" title="Remove IP">
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="7" class="text-center py-5 text-muted">
+                  <i class="bi bi-shield-check text-success fs-2 d-block mb-2"></i>
+                  No blacklisted IPs configured. Add an IP to begin monitoring.
+                </td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

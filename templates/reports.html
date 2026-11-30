@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}Security Reports{% endblock %}
+{% block page_title %}Security Reports & Compliance Export{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Report Generation Parameters Form -->
+  <div class="col-lg-5">
+    <div class="card card-soc">
+      <div class="card-header">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-file-earmark-bar-graph text-primary"></i>
+          <span>Generate SOC Security Report</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('reports.generate_report') }}">
+          <div class="mb-3">
+            <label class="form-label text-muted small fw-semibold">Export Format</label>
+            <div class="d-flex gap-3">
+              <div class="form-check">
+                <input class="form-check-input bg-dark border-secondary" type="radio" name="report_type" id="type_pdf" value="PDF" checked>
+                <label class="form-check-label text-white" for="type_pdf">
+                  <i class="bi bi-file-earmark-pdf text-danger me-1"></i> Executive PDF Report
+                </label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input bg-dark border-secondary" type="radio" name="report_type" id="type_csv" value="CSV">
+                <label class="form-check-label text-white" for="type_csv">
+                  <i class="bi bi-file-earmark-spreadsheet text-success me-1"></i> Structured CSV Data
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label for="start_date" class="form-label text-muted small fw-semibold">Start Date (Optional)</label>
+              <input type="date" class="form-control" id="start_date" name="start_date">
+            </div>
+            <div class="col-6">
+              <label for="end_date" class="form-label text-muted small fw-semibold">End Date (Optional)</label>
+              <input type="date" class="form-control" id="end_date" name="end_date">
+            </div>
+          </div>
+
+          <div class="p-3 rounded bg-dark border border-secondary mb-4 small text-muted">
+            <div class="text-white fw-semibold mb-1"><i class="bi bi-check2-circle text-primary me-1"></i> Report Package Inclusions:</div>
+            • Total analyzed events and authentication breakdown<br>
+            • Incident severity & detection category distributions<br>
+            • Machine learning Isolation Forest anomaly metrics<br>
+            • Top suspicious IP vectors and audit logs
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100 py-2">
+            <i class="bi bi-file-earmark-arrow-down me-1"></i> Compile & Generate Report
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Generated Reports Archive Table -->
+  <div class="col-lg-7">
+    <div class="card card-soc">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-archive text-info"></i>
+          <span>Generated Reports Archive ({{ report_history|length }})</span>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-soc">
+          <thead>
+            <tr>
+              <th>Report Name</th>
+              <th>Format</th>
+              <th>Period</th>
+              <th>Scope (Logs / Incidents)</th>
+              <th>Generated At</th>
+              <th>Download</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if report_history %}
+              {% for rep in report_history %}
+                <tr>
+                  <td>
+                    <div class="fw-semibold text-white small text-truncate" style="max-width: 180px;" title="{{ rep.report_name }}">
+                      {{ rep.report_name }}
+                    </div>
+                  </td>
+                  <td>
+                    {% if rep.report_type == 'PDF' %}
+                      <span class="badge bg-danger bg-opacity-25 text-danger border border-danger">PDF</span>
+                    {% else %}
+                      <span class="badge bg-success bg-opacity-25 text-success border border-success">CSV</span>
+                    {% endif %}
+                  </td>
+                  <td class="small text-muted text-nowrap">
+                    {{ rep.start_date.strftime('%Y-%m-%d') if rep.start_date else 'All' }} to 
+                    {{ rep.end_date.strftime('%Y-%m-%d') if rep.end_date else 'Now' }}
+                  </td>
+                  <td class="small text-muted">
+                    <b>{{ rep.total_logs }}</b> logs / <b>{{ rep.total_incidents }}</b> inc.
+                  </td>
+                  <td class="small text-muted text-nowrap">
+                    {{ rep.generated_at.strftime('%Y-%m-%d %H:%M') if rep.generated_at else '-' }}
+                  </td>
+                  <td>
+                    <a href="{{ url_for('reports.download_report', report_id=rep.id) }}" class="btn btn-soc-outline btn-sm py-0 px-2" title="Download report file">
+                      <i class="bi bi-download"></i> Download
+                    </a>
+                  </td>
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="6" class="text-center py-5 text-muted">
+                  <i class="bi bi-file-earmark-x fs-2 d-block mb-2"></i>
+                  No reports compiled yet. Use the generator on the left to compile your first report.
+                </td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}Detection Rules{% endblock %}
+{% block page_title %}Threat Detection Rules & Engine Policies{% endblock %}
+
+{% block content %}
+<div class="card card-soc">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-sliders text-primary"></i>
+      <span>Configured Detection Heuristics & Thresholds ({{ rules|length }})</span>
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-soc">
+      <thead>
+        <tr>
+          <th>Rule Name</th>
+          <th>Rule Type</th>
+          <th>Threshold</th>
+          <th>Time Window</th>
+          <th>Assigned Severity</th>
+          <th>State</th>
+          <th>Description</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rules %}
+          <tr>
+            <td>
+              <div class="fw-semibold text-white">{{ r.rule_name }}</div>
+            </td>
+            <td>
+              <span class="badge bg-dark border border-secondary text-info font-monospace">{{ r.rule_type }}</span>
+            </td>
+            <td class="font-monospace fw-bold">{{ r.threshold|int if r.threshold == r.threshold|int else r.threshold }}</td>
+            <td class="small text-muted font-monospace">{{ r.time_window }}s</td>
+            <td>
+              <span class="badge badge-{{ r.severity.lower() }}">{{ r.severity }}</span>
+            </td>
+            <td>
+              {% if r.is_enabled %}
+                <span class="badge bg-success bg-opacity-25 text-success border border-success">ENABLED</span>
+              {% else %}
+                <span class="badge bg-secondary bg-opacity-25 text-muted border border-secondary">DISABLED</span>
+              {% endif %}
+            </td>
+            <td class="small text-muted" style="max-width: 250px;">{{ r.description }}</td>
+            <td>
+              <button type="button" class="btn btn-soc-outline btn-sm py-0 px-2" data-bs-toggle="modal" data-bs-target="#editRuleModal{{ r.id }}">
+                <i class="bi bi-pencil-square"></i> Configure
+              </button>
+
+              <!-- Edit Rule Modal -->
+              <div class="modal fade" id="editRuleModal{{ r.id }}" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                  <div class="modal-content bg-dark border border-secondary text-white">
+                    <form method="POST" action="{{ url_for('settings.update_rule', rule_id=r.id) }}">
+                      <div class="modal-header border-secondary">
+                        <h5 class="modal-title">Configure {{ r.rule_name }}</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                      </div>
+                      <div class="modal-body">
+                        <div class="mb-3">
+                          <label class="form-label text-muted small">Threshold Value</label>
+                          <input type="number" step="any" class="form-control" name="threshold" value="{{ r.threshold }}" required>
+                        </div>
+                        <div class="mb-3">
+                          <label class="form-label text-muted small">Time Window (Seconds)</label>
+                          <input type="number" class="form-control" name="time_window" value="{{ r.time_window }}" required>
+                        </div>
+                        <div class="mb-3">
+                          <label class="form-label text-muted small">Severity Level</label>
+                          <select class="form-select" name="severity">
+                            <option value="CRITICAL" {% if r.severity == 'CRITICAL' %}selected{% endif %}>CRITICAL</option>
+                            <option value="HIGH" {% if r.severity == 'HIGH' %}selected{% endif %}>HIGH</option>
+                            <option value="MEDIUM" {% if r.severity == 'MEDIUM' %}selected{% endif %}>MEDIUM</option>
+                            <option value="LOW" {% if r.severity == 'LOW' %}selected{% endif %}>LOW</option>
+                          </select>
+                        </div>
+                        <div class="form-check form-switch mb-2">
+                          <input class="form-check-input bg-dark border-secondary" type="checkbox" id="switch{{ r.id }}" name="is_enabled" {% if r.is_enabled %}checked{% endif %}>
+                          <label class="form-check-label text-white small" for="switch{{ r.id }}">Rule Enabled & Active</label>
+                        </div>
+                      </div>
+                      <div class="modal-footer border-secondary">
+                        <button type="button" class="btn btn-soc-outline btn-sm" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

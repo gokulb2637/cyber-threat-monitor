@@ -1,0 +1,108 @@
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from flask import Blueprint, render_template, request, redirect, url_for, flash, send_file, current_app
+from flask_login import login_required, current_user
+
+from database.db import db
+from database.models import ReportHistory, AuditLog
+from modules.report_generator import ReportGenerator
+
+reports_bp = Blueprint("reports", __name__)
+
+
+@reports_bp.route("/reports")
+@login_required
+def reports_view():
+    history = ReportHistory.query.order_by(ReportHistory.generated_at.desc()).all()
+    return render_template("reports.html", report_history=history)
+
+
+@reports_bp.route("/reports/generate", methods=["POST"])
+@login_required
+def generate_report():
+    report_type = request.form.get("report_type", "PDF").upper()
+    start_date_str = request.form.get("start_date", "").strip()
+    end_date_str = request.form.get("end_date", "").strip()
+
+    start_date = None
+    end_date = None
+
+    if start_date_str:
+        try:
+            start_date = datetime.strptime(start_date_str, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+        except ValueError:
+            pass
+
+    if end_date_str:
+        try:
+            # End of day 23:59:59
+            end_date = datetime.strptime(end_date_str, "%Y-%m-%d").replace(hour=23, minute=59, second=59, tzinfo=timezone.utc)
+        except ValueError:
+            pass
+
+    metrics = ReportGenerator.gather_report_metrics(start_date=start_date, end_date=end_date)
+
+    report_dir = Path(current_app.config["REPORT_FOLDER"])
+    report_dir.mkdir(parents=True, exist_ok=True)
+
+    timestamp_str = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+    rand_suffix = uuid.uuid4().hex[:6]
+
+    if report_type == "CSV":
+        filename = f"security_report_{timestamp_str}_{rand_suffix}.csv"
+        file_path = report_dir / filename
+        ReportGenerator.generate_csv(metrics, output_path=file_path)
+    else:
+        report_type = "PDF"
+        filename = f"security_report_{timestamp_str}_{rand_suffix}.pdf"
+        file_path = report_dir / filename
+        ReportGenerator.generate_pdf(metrics, output_path=str(file_path))
+
+    # Save to ReportHistory
+    report_record = ReportHistory(
+        report_name=filename,
+        report_type=report_type,
+        file_path=str(file_path),
+        start_date=start_date,
+        end_date=end_date,
+        total_logs=metrics["total_logs"],
+        total_incidents=metrics["total_incidents"],
+        generated_by=current_user.username,
+    )
+    db.session.add(report_record)
+
+    audit = AuditLog(
+        user_id=current_user.id,
+        username=current_user.username,
+        action="REPORT_GENERATED",
+        entity_type="ReportHistory",
+        entity_id=report_record.id,
+        details=f"Generated {report_type} security report '{filename}' covering {metrics['total_logs']} logs and {metrics['total_incidents']} incidents.",
+    )
+    db.session.add(audit)
+    db.session.commit()
+
+    flash(f"Report '{filename}' generated successfully ({report_type}).", "success")
+    return redirect(url_for("reports.reports_view"))
+
+
+@reports_bp.route("/reports/download/<int:report_id>")
+@login_required
+def download_report(report_id):
+    record = ReportHistory.query.get_or_404(report_id)
+    file_path = Path(record.file_path).resolve()
+
+    # Path traversal protection
+    report_dir = Path(current_app.config["REPORT_FOLDER"]).resolve()
+    if not str(file_path).startswith(str(report_dir)) or not file_path.exists():
+        flash("Requested report file does not exist on server.", "danger")
+        return redirect(url_for("reports.reports_view"))
+
+    mimetype = "application/pdf" if record.report_type == "PDF" else "text/csv"
+    return send_file(
+        str(file_path),
+        mimetype=mimetype,
+        as_attachment=True,
+        download_name=record.report_name,
+    )

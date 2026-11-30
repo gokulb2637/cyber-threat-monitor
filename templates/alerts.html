@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+
+{% block title %}Security Alerts{% endblock %}
+{% block page_title %}Security Alerts Console{% endblock %}
+
+{% block content %}
+<!-- Filtering & Actions Bar -->
+<div class="card card-soc mb-4">
+  <div class="card-body">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <form method="GET" action="{{ url_for('alerts.alerts_view') }}" class="d-flex flex-wrap gap-2 align-items-center">
+        <div class="input-group" style="width: 250px;">
+          <span class="input-group-text bg-dark border-secondary text-muted"><i class="bi bi-search"></i></span>
+          <input type="text" class="form-control" name="search" placeholder="Search alerts..." value="{{ search }}">
+        </div>
+
+        <select class="form-select" name="severity" style="width: 160px;">
+          <option value="">All Severities</option>
+          <option value="CRITICAL" {% if selected_severity == 'CRITICAL' %}selected{% endif %}>Critical</option>
+          <option value="HIGH" {% if selected_severity == 'HIGH' %}selected{% endif %}>High</option>
+          <option value="MEDIUM" {% if selected_severity == 'MEDIUM' %}selected{% endif %}>Medium</option>
+          <option value="LOW" {% if selected_severity == 'LOW' %}selected{% endif %}>Low</option>
+        </select>
+
+        <div class="form-check form-switch ms-2">
+          <input class="form-check-input bg-dark border-secondary" type="checkbox" id="unread_only" name="unread_only" value="1" {% if unread_only == '1' %}checked{% endif %} onchange="this.form.submit()">
+          <label class="form-check-label text-muted small" for="unread_only">Unread only</label>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+        <a href="{{ url_for('alerts.alerts_view') }}" class="btn btn-soc-outline btn-sm">Reset</a>
+      </form>
+
+      <form method="POST" action="{{ url_for('alerts.mark_all_read') }}">
+        <button type="submit" class="btn btn-soc-outline btn-sm">
+          <i class="bi bi-check2-all me-1"></i> Mark All as Read
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Alerts List -->
+<div class="card card-soc">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <div>
+      <i class="bi bi-bell-fill text-warning me-2"></i>
+      <span>Security Alert Feed (Total: {{ pagination.total }})</span>
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-soc">
+      <thead>
+        <tr>
+          <th>Status</th>
+          <th>Severity</th>
+          <th>Alert Title</th>
+          <th>Source IP</th>
+          <th>Detection Method</th>
+          <th>Generated At</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if alerts %}
+          {% for alt in alerts %}
+            <tr id="alert-row-{{ alt.id }}" class="{% if not alt.is_read %}table-active bg-opacity-10{% endif %}">
+              <td>
+                {% if not alt.is_read %}
+                  <span class="badge bg-danger rounded-pill">NEW</span>
+                {% else %}
+                  <span class="badge bg-secondary rounded-pill">Read</span>
+                {% endif %}
+              </td>
+              <td>
+                <span class="badge badge-{{ alt.severity.lower() }}">{{ alt.severity }}</span>
+              </td>
+              <td>
+                <div class="fw-semibold text-white">{{ alt.title }}</div>
+                <div class="text-muted small mt-1" style="max-width: 480px;">{{ alt.message }}</div>
+              </td>
+              <td>
+                <span class="badge bg-dark border border-secondary text-info font-monospace">{{ alt.source_ip or 'N/A' }}</span>
+              </td>
+              <td>
+                <span class="badge bg-dark border border-secondary text-muted">{{ alt.detection_method.replace('_', ' ') }}</span>
+              </td>
+              <td class="small text-muted text-nowrap">
+                {{ alt.created_at.strftime('%Y-%m-%d %H:%M:%S') if alt.created_at else '-' }}
+              </td>
+              <td>
+                <div class="d-flex gap-2">
+                  {% if alt.incident_id %}
+                    <a href="{{ url_for('incidents.incident_detail', incident_id=alt.incident_id) }}" class="btn btn-soc-outline btn-sm py-0 px-2" title="Inspect incident">
+                      <i class="bi bi-box-arrow-up-right"></i> Incident
+                    </a>
+                  {% endif %}
+                  {% if not alt.is_read %}
+                    <button type="button" class="btn btn-outline-success btn-sm py-0 px-2" onclick="markAlertRead({{ alt.id }}, this)" title="Mark read">
+                      <i class="bi bi-check"></i>
+                    </button>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="7" class="text-center py-5 text-muted">
+              <i class="bi bi-shield-check text-success fs-2 d-block mb-2"></i>
+              No alerts matching the selected filter criteria.
+            </td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pagination.pages > 1 %}
+    <div class="card-footer bg-transparent border-top border-secondary py-3 d-flex justify-content-between align-items-center">
+      <div class="text-muted small">
+        Page {{ pagination.page }} of {{ pagination.pages }}
+      </div>
+      <nav>
+        <ul class="pagination pagination-sm mb-0">
+          {% if pagination.has_prev %}
+            <li class="page-item"><a class="page-link" href="{{ url_for('alerts.alerts_view', page=pagination.prev_num, severity=selected_severity, unread_only=unread_only, search=search) }}">&laquo; Prev</a></li>
+          {% else %}
+            <li class="page-item disabled"><span class="page-link">&laquo; Prev</span></li>
+          {% endif %}
+
+          {% for p in range(1, [pagination.pages + 1, 8]|min) %}
+            <li class="page-item {% if p == pagination.page %}active{% endif %}">
+              <a class="page-link" href="{{ url_for('alerts.alerts_view', page=p, severity=selected_severity, unread_only=unread_only, search=search) }}">{{ p }}</a>
+            </li>
+          {% endfor %}
+
+          {% if pagination.has_next %}
+            <li class="page-item"><a class="page-link" href="{{ url_for('alerts.alerts_view', page=pagination.next_num, severity=selected_severity, unread_only=unread_only, search=search) }}">Next &raquo;</a></li>
+          {% else %}
+            <li class="page-item disabled"><span class="page-link">Next &raquo;</span></li>
+          {% endif %}
+        </ul>
+      </nav>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

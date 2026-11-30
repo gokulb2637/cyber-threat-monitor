@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+
+{% block title %}SOC Overview{% endblock %}
+{% block page_title %}Security Operations Center Dashboard{% endblock %}
+
+{% block content %}
+<!-- Section 5.1: 6 Summary Stat Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-2">
+    <a href="{{ url_for('logs.logs_view') }}" class="stat-card card-logs">
+      <div class="stat-info">
+        <span class="stat-label">Total Logs Analyzed</span>
+        <span class="stat-value" id="stat-total-logs">0</span>
+      </div>
+      <div class="stat-icon">
+        <i class="bi bi-file-earmark-medical"></i>
+      </div>
+    </a>
+  </div>
+
+  <div class="col-sm-6 col-xl-2">
+    <a href="{{ url_for('incidents.incidents_view') }}" class="stat-card card-incidents">
+      <div class="stat-info">
+        <span class="stat-label">Total Incidents</span>
+        <span class="stat-value" id="stat-total-incidents">0</span>
+      </div>
+      <div class="stat-icon">
+        <i class="bi bi-shield-exclamation"></i>
+      </div>
+    </a>
+  </div>
+
+  <div class="col-sm-6 col-xl-2">
+    <a href="{{ url_for('alerts.alerts_view', severity='CRITICAL') }}" class="stat-card card-critical">
+      <div class="stat-info">
+        <span class="stat-label">Critical Alerts</span>
+        <span class="stat-value text-danger" id="stat-critical-alerts">0</span>
+      </div>
+      <div class="stat-icon">
+        <i class="bi bi-fire"></i>
+      </div>
+    </a>
+  </div>
+
+  <div class="col-sm-6 col-xl-2">
+    <a href="{{ url_for('alerts.alerts_view', severity='HIGH') }}" class="stat-card card-high">
+      <div class="stat-info">
+        <span class="stat-label">High Severity</span>
+        <span class="stat-value text-warning" id="stat-high-alerts">0</span>
+      </div>
+      <div class="stat-icon">
+        <i class="bi bi-exclamation-octagon"></i>
+      </div>
+    </a>
+  </div>
+
+  <div class="col-sm-6 col-xl-2">
+    <a href="{{ url_for('ip_mgmt.ip_management_view') }}" class="stat-card card-ips">
+      <div class="stat-info">
+        <span class="stat-label">Suspicious IPs</span>
+        <span class="stat-value" id="stat-suspicious-ips">0</span>
+      </div>
+      <div class="stat-icon">
+        <i class="bi bi-hdd-network"></i>
+      </div>
+    </a>
+  </div>
+
+  <div class="col-sm-6 col-xl-2">
+    <a href="{{ url_for('logs.logs_view', event_type='LOGIN_FAILED') }}" class="stat-card card-failed-login">
+      <div class="stat-info">
+        <span class="stat-label">Failed Logins</span>
+        <span class="stat-value text-info" id="stat-failed-logins">0</span>
+      </div>
+      <div class="stat-icon">
+        <i class="bi bi-person-x"></i>
+      </div>
+    </a>
+  </div>
+</div>
+
+<!-- Section 5.2: 4 Interactive Charts -->
+<div class="row g-4 mb-4">
+  <!-- Chart 1: Security Events Over Time -->
+  <div class="col-lg-8">
+    <div class="card card-soc h-100">
+      <div class="card-header">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-graph-up text-primary"></i>
+          <span>Security Events Over Time</span>
+        </div>
+        <div class="btn-group btn-group-sm" role="group">
+          <button id="trend-hourly-btn" type="button" class="btn btn-primary active">Hourly</button>
+          <button id="trend-daily-btn" type="button" class="btn btn-soc-outline">Daily</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="chart-container" style="height: 280px;">
+          <canvas id="eventsTrendChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chart 2: Incident Severity Distribution -->
+  <div class="col-lg-4">
+    <div class="card card-soc h-100">
+      <div class="card-header">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-pie-chart text-warning"></i>
+          <span>Incident Severity Distribution</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="chart-container" style="height: 280px;">
+          <canvas id="severityChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chart 3: Attack/Event Categories -->
+  <div class="col-lg-8">
+    <div class="card card-soc h-100">
+      <div class="card-header">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-bar-chart-line text-info"></i>
+          <span>Threat & Attack Categories</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="chart-container" style="height: 280px;">
+          <canvas id="categoriesChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chart 4: Login Activity -->
+  <div class="col-lg-4">
+    <div class="card card-soc h-100">
+      <div class="card-header">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-person-check text-success"></i>
+          <span>Authentication Activity</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="chart-container" style="height: 280px;">
+          <canvas id="loginActivityChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Section 5.3 & 5.4: Recent Incidents Table & Recent Activity Feed -->
+<div class="row g-4">
+  <!-- Recent Security Incidents Table -->
+  <div class="col-xl-8">
+    <div class="card card-soc">
+      <div class="card-header">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-shield-shaded text-primary"></i>
+          <span>Recent Security Incidents</span>
+        </div>
+        <a href="{{ url_for('incidents.incidents_view') }}" class="btn btn-soc-outline btn-sm">
+          View All Incidents <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-soc">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Detection Time</th>
+              <th>Source IP</th>
+              <th>Incident Type</th>
+              <th>Severity</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if recent_incidents %}
+              {% for inc in recent_incidents %}
+                <tr>
+                  <td class="font-monospace text-muted">#{{ inc.id }}</td>
+                  <td>{{ inc.last_detected.strftime('%m-%d %H:%M:%S') if inc.last_detected else '-' }}</td>
+                  <td>
+                    <span class="badge bg-dark border border-secondary text-info font-monospace">{{ inc.source_ip }}</span>
+                  </td>
+                  <td>
+                    <span class="fw-semibold">{{ inc.incident_type.replace('_', ' ') }}</span>
+                  </td>
+                  <td>
+                    <span class="badge badge-{{ inc.severity.lower() }}">{{ inc.severity }}</span>
+                  </td>
+                  <td>
+                    <span class="badge badge-{{ inc.status.lower().replace(' ', '') }}">{{ inc.status }}</span>
+                  </td>
+                  <td>
+                    <a href="{{ url_for('incidents.incident_detail', incident_id=inc.id) }}" class="btn btn-soc-outline btn-sm py-0 px-2" title="View details">
+                      <i class="bi bi-eye"></i> Details
+                    </a>
+                  </td>
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="7" class="text-center py-4 text-muted">
+                  <i class="bi bi-check-circle text-success me-2"></i> No security incidents recorded yet. Upload log files to begin monitoring.
+                </td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Activity Feed -->
+  <div class="col-xl-4">
+    <div class="card card-soc">
+      <div class="card-header">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-activity text-primary"></i>
+          <span>SOC System Activity Feed</span>
+        </div>
+      </div>
+      <div class="card-body">
+        {% if recent_activities %}
+          <ul class="activity-feed">
+            {% for act in recent_activities %}
+              <li class="activity-item">
+                <span class="activity-badge"></span>
+                <div class="activity-title">{{ act.action.replace('_', ' ') }}</div>
+                <div class="activity-desc">{{ act.details }}</div>
+                <div class="activity-time">
+                  <i class="bi bi-clock me-1"></i>{{ act.timestamp.strftime('%Y-%m-%d %H:%M:%S') if act.timestamp else '' }} by <b>{{ act.username }}</b>
+                </div>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <div class="empty-state">
+            <i class="bi bi-clock-history"></i>
+            <p>No recent activity logs.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+
+{% block title %}Incident Management{% endblock %}
+{% block page_title %}Security Incident Management & History{% endblock %}
+
+{% block content %}
+<!-- Filtering Bar -->
+<div class="card card-soc mb-4">
+  <div class="card-body">
+    <form method="GET" action="{{ url_for('incidents.incidents_view') }}" class="row g-3 align-items-center">
+      <div class="col-md-3">
+        <div class="input-group">
+          <span class="input-group-text bg-dark border-secondary text-muted"><i class="bi bi-search"></i></span>
+          <input type="text" class="form-control" name="search" placeholder="Search IP, type, description..." value="{{ search }}">
+        </div>
+      </div>
+
+      <div class="col-md-3">
+        <select class="form-select" name="status">
+          <option value="">All Statuses</option>
+          <option value="Open" {% if selected_status == 'Open' %}selected{% endif %}>Open</option>
+          <option value="Investigating" {% if selected_status == 'Investigating' %}selected{% endif %}>Investigating</option>
+          <option value="Resolved" {% if selected_status == 'Resolved' %}selected{% endif %}>Resolved</option>
+          <option value="False Positive" {% if selected_status == 'False Positive' %}selected{% endif %}>False Positive</option>
+        </select>
+      </div>
+
+      <div class="col-md-2">
+        <select class="form-select" name="severity">
+          <option value="">All Severities</option>
+          <option value="CRITICAL" {% if selected_severity == 'CRITICAL' %}selected{% endif %}>Critical</option>
+          <option value="HIGH" {% if selected_severity == 'HIGH' %}selected{% endif %}>High</option>
+          <option value="MEDIUM" {% if selected_severity == 'MEDIUM' %}selected{% endif %}>Medium</option>
+          <option value="LOW" {% if selected_severity == 'LOW' %}selected{% endif %}>Low</option>
+        </select>
+      </div>
+
+      <div class="col-md-2">
+        <select class="form-select" name="sort_by">
+          <option value="last_detected" {% if sort_by == 'last_detected' %}selected{% endif %}>Latest Detected</option>
+          <option value="first_detected" {% if sort_by == 'first_detected' %}selected{% endif %}>First Detected</option>
+        </select>
+      </div>
+
+      <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primary w-100">Apply</button>
+        <a href="{{ url_for('incidents.incidents_view') }}" class="btn btn-soc-outline">Reset</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Incident Table Card -->
+<div class="card card-soc">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <div>
+      <i class="bi bi-shield-shaded text-primary me-2"></i>
+      <span>Documented Incidents (Total: {{ pagination.total }})</span>
+    </div>
+    <span class="text-muted small">Page {{ pagination.page }} of {{ pagination.pages }}</span>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-soc">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Incident Type</th>
+          <th>Source IP</th>
+          <th>Severity</th>
+          <th>Detection Method</th>
+          <th>First / Last Observed</th>
+          <th>Status</th>
+          <th>Notes</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if incidents %}
+          {% for inc in incidents %}
+            <tr>
+              <td class="font-monospace text-muted">#{{ inc.id }}</td>
+              <td>
+                <span class="fw-semibold text-white">{{ inc.incident_type.replace('_', ' ') }}</span>
+                <div class="text-muted small text-truncate" style="max-width: 250px;" title="{{ inc.description }}">
+                  {{ inc.description }}
+                </div>
+              </td>
+              <td>
+                <span class="badge bg-dark border border-secondary text-info font-monospace">{{ inc.source_ip }}</span>
+              </td>
+              <td>
+                <span class="badge badge-{{ inc.severity.lower() }}">{{ inc.severity }}</span>
+              </td>
+              <td>
+                <span class="badge bg-dark border border-secondary text-muted">{{ inc.detection_method.replace('_', ' ') }}</span>
+              </td>
+              <td class="small text-muted text-nowrap">
+                <div><i class="bi bi-arrow-right-short text-success"></i> {{ inc.first_detected.strftime('%m-%d %H:%M') if inc.first_detected else '-' }}</div>
+                <div><i class="bi bi-arrow-left-short text-warning"></i> {{ inc.last_detected.strftime('%m-%d %H:%M') if inc.last_detected else '-' }}</div>
+              </td>
+              <td>
+                <span class="badge badge-{{ inc.status.lower().replace(' ', '') }}">{{ inc.status }}</span>
+              </td>
+              <td>
+                <span class="badge bg-dark border border-secondary text-light">
+                  <i class="bi bi-chat-left-text me-1"></i> {{ inc.notes.count() }}
+                </span>
+              </td>
+              <td>
+                <a href="{{ url_for('incidents.incident_detail', incident_id=inc.id) }}" class="btn btn-primary btn-sm py-0 px-2">
+                  <i class="bi bi-search"></i> Inspect
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="9" class="text-center py-5 text-muted">
+              <i class="bi bi-clipboard-check text-success fs-2 d-block mb-2"></i>
+              No security incidents found matching your query filters.
+            </td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pagination.pages > 1 %}
+    <div class="card-footer bg-transparent border-top border-secondary py-3 d-flex justify-content-between align-items-center">
+      <div class="text-muted small">
+        Showing {{ (pagination.page - 1) * pagination.per_page + 1 }} to {{ [pagination.page * pagination.per_page, pagination.total]|min }} of {{ pagination.total }} entries
+      </div>
+      <nav>
+        <ul class="pagination pagination-sm mb-0">
+          {% if pagination.has_prev %}
+            <li class="page-item"><a class="page-link" href="{{ url_for('incidents.incidents_view', page=pagination.prev_num, status=selected_status, severity=selected_severity, search=search, sort_by=sort_by) }}">&laquo; Prev</a></li>
+          {% else %}
+            <li class="page-item disabled"><span class="page-link">&laquo; Prev</span></li>
+          {% endif %}
+
+          {% for p in range(1, [pagination.pages + 1, 8]|min) %}
+            <li class="page-item {% if p == pagination.page %}active{% endif %}">
+              <a class="page-link" href="{{ url_for('incidents.incidents_view', page=p, status=selected_status, severity=selected_severity, search=search, sort_by=sort_by) }}">{{ p }}</a>
+            </li>
+          {% endfor %}
+
+          {% if pagination.has_next %}
+            <li class="page-item"><a class="page-link" href="{{ url_for('incidents.incidents_view', page=pagination.next_num, status=selected_status, severity=selected_severity, search=search, sort_by=sort_by) }}">Next &raquo;</a></li>
+          {% else %}
+            <li class="page-item disabled"><span class="page-link">Next &raquo;</span></li>
+          {% endif %}
+        </ul>
+      </nav>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

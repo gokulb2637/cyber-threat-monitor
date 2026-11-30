@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}System Settings{% endblock %}
+{% block page_title %}Platform Configuration & System Settings{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- System Architecture Stats -->
+  <div class="col-lg-6">
+    <div class="card card-soc">
+      <div class="card-header">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-cpu text-primary"></i>
+          <span>System Environment & Engine Status</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="list-group list-group-flush bg-transparent">
+          <div class="list-group-item bg-transparent border-secondary text-muted d-flex justify-content-between px-0">
+            <span>Runtime Engine:</span>
+            <span class="text-white">{{ stats.python_version }}</span>
+          </div>
+          <div class="list-group-item bg-transparent border-secondary text-muted d-flex justify-content-between px-0">
+            <span>Primary Database:</span>
+            <span class="text-white font-monospace">{{ stats.database }}</span>
+          </div>
+          <div class="list-group-item bg-transparent border-secondary text-muted d-flex justify-content-between px-0">
+            <span>AI / ML Anomaly Detector:</span>
+            <span class="badge bg-success bg-opacity-25 text-success border border-success">{{ stats.ml_status }}</span>
+          </div>
+          <div class="list-group-item bg-transparent border-secondary text-muted d-flex justify-content-between px-0">
+            <span>Active Detection Rules:</span>
+            <span class="text-white fw-bold">{{ stats.total_rules }} configured</span>
+          </div>
+          <div class="list-group-item bg-transparent border-secondary text-muted d-flex justify-content-between px-0">
+            <span>Authorized Operators:</span>
+            <span class="text-white fw-bold">{{ stats.total_users }} user(s)</span>
+          </div>
+        </div>
+
+        <!-- Retrain ML Model Action -->
+        <hr class="border-secondary my-4">
+        <h6 class="text-white mb-2"><i class="bi bi-robot text-primary me-1"></i> Machine Learning Baseline Training</h6>
+        <p class="text-muted small mb-3">
+          Isolation Forest operates on an unsupervised multidimensional baseline of normal access frequency, failed-login ratios, error rates, and resource distributions. Retraining generates a refreshed 2,500-sample baseline.
+        </p>
+        <form method="POST" action="{{ url_for('settings.retrain_model') }}">
+          <button type="submit" class="btn btn-soc-outline btn-sm">
+            <i class="bi bi-arrow-repeat me-1"></i> Retrain Isolation Forest Model
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Security Credentials Management -->
+  <div class="col-lg-6">
+    <div class="card card-soc">
+      <div class="card-header">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-shield-lock text-warning"></i>
+          <span>Operator Credentials & Password Management</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('settings.change_password') }}">
+          <div class="mb-3">
+            <label for="current_password" class="form-label text-muted small fw-semibold">Current Password</label>
+            <input type="password" class="form-control" id="current_password" name="current_password" required>
+          </div>
+
+          <div class="mb-3">
+            <label for="new_password" class="form-label text-muted small fw-semibold">New Security Password</label>
+            <input type="password" class="form-control" id="new_password" name="new_password" required minlength="6">
+            <div class="text-dim small mt-1">Minimum 6 characters. Passwords are salted and hashed via Werkzeug.</div>
+          </div>
+
+          <div class="mb-4">
+            <label for="confirm_password" class="form-label text-muted small fw-semibold">Confirm New Password</label>
+            <input type="password" class="form-control" id="confirm_password" name="confirm_password" required minlength="6">
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100">
+            <i class="bi bi-check-circle me-1"></i> Update Security Credentials
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

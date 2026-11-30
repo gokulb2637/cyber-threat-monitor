@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}500 - Internal Security Platform Error{% endblock %}
+{% block page_title %}Internal Platform Error{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-5">
+  <div class="col-md-6 text-center">
+    <div class="d-inline-flex p-4 rounded-circle bg-dark border border-secondary text-danger mb-4">
+      <i class="bi bi-shield-x" style="font-size: 3rem;"></i>
+    </div>
+    <h2 class="text-white mb-2">500 - Platform Internal Error</h2>
+    <p class="text-muted mb-4">An unexpected fault occurred in the SOC analysis pipeline. An audit log was generated for administrator triage.</p>
+    <a href="{{ url_for('dashboard.dashboard_view') }}" class="btn btn-primary">
+      <i class="bi bi-arrow-clockwise me-1"></i> Return to Dashboard
+    </a>
+  </div>
+</div>
+{% endblock %}
