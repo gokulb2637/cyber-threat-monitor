@@ -10,7 +10,7 @@
     <form method="GET" action="{{ url_for('logs.logs_view') }}" class="row g-3 align-items-center">
       <div class="col-md-4">
         <div class="input-group">
-          <span class="input-group-text bg-dark border-secondary text-muted"><i class="bi bi-search"></i></span>
+          <span class="input-group-text"><i class="bi bi-search"></i></span>
           <input type="text" class="form-control" name="search" placeholder="Search IP, URI, user, message..." value="{{ search }}">
         </div>
       </div>
@@ -68,14 +68,14 @@
             <tr>
               <td class="text-nowrap small text-muted font-monospace">{{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') if log.timestamp else '-' }}</td>
               <td>
-                <a href="{{ url_for('logs.logs_view', ip=log.source_ip) }}" class="badge bg-dark border border-secondary text-info text-decoration-none font-monospace">
+                <a href="{{ url_for('logs.logs_view', ip=log.source_ip) }}" class="badge-ip text-decoration-none">
                   {{ log.source_ip }}
                 </a>
               </td>
               <td>{{ log.username if log.username else '-' }}</td>
               <td>
                 {% if log.http_method %}
-                  <span class="badge bg-dark border border-secondary text-white">{{ log.http_method }}</span>
+                  <span class="badge bg-soc-subtle border-soc text-soc-main font-monospace">{{ log.http_method }}</span>
                 {% else %}-{% endif %}
               </td>
               <td class="text-truncate" style="max-width: 200px;" title="{{ log.requested_resource }}">

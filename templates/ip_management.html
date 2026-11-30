@@ -73,10 +73,10 @@
               {% for ip in blocked_ips %}
                 <tr>
                   <td>
-                    <span class="badge bg-dark border border-danger text-danger font-monospace fs-6">{{ ip.ip_address }}</span>
+                    <span class="badge badge-critical font-monospace fs-6">{{ ip.ip_address }}</span>
                   </td>
                   <td>
-                    <span class="text-light small">{{ ip.reason }}</span>
+                    <span class="text-soc-main small">{{ ip.reason }}</span>
                   </td>
                   <td class="small text-muted text-nowrap">
                     {{ ip.added_at.strftime('%Y-%m-%d') if ip.added_at else '-' }}

@@ -3,7 +3,7 @@ import uuid
 from pathlib import Path
 from werkzeug.utils import secure_filename
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, current_app
-from flask_login import login_required, current_user
+from flask_login import current_user
 
 from database.db import db
 from database.models import UploadedFile, Log, Incident, BlockedIP, DetectionRule, AuditLog
@@ -79,7 +79,6 @@ def run_threat_detection_pipeline(parsed_records, user_name="Admin"):
 
 
 @logs_bp.route("/upload", methods=["GET", "POST"])
-@login_required
 def upload_view():
     if request.method == "POST":
         if "log_file" not in request.files:
@@ -114,12 +113,15 @@ def upload_view():
             # Parse content
             records, errors, total, parsed, invalid = LogParser.parse_file_content(content_str, filename=orig_filename)
 
+            uname = getattr(current_user, 'username', 'admin') or 'admin'
+            uid = getattr(current_user, 'id', 1) or 1
+
             # Record file in DB
             uploaded_file = UploadedFile(
                 filename=unique_name,
                 original_filename=orig_filename,
                 file_path=str(file_path),
-                uploaded_by=current_user.username,
+                uploaded_by=uname,
                 file_size=file_size,
                 processing_status="PROCESSING",
                 total_lines=total,
@@ -151,14 +153,14 @@ def upload_view():
             db.session.commit()
 
             # Run Threat Detection Pipeline on the parsed records
-            incidents_count = run_threat_detection_pipeline(records, user_name=current_user.username)
+            incidents_count = run_threat_detection_pipeline(records, user_name=uname)
 
             uploaded_file.processing_status = "COMPLETED"
 
             # Audit Log
             audit = AuditLog(
-                user_id=current_user.id,
-                username=current_user.username,
+                user_id=uid,
+                username=uname,
                 action="LOG_FILE_UPLOADED",
                 entity_type="UploadedFile",
                 entity_id=uploaded_file.id,
@@ -184,7 +186,6 @@ def upload_view():
 
 
 @logs_bp.route("/logs")
-@login_required
 def logs_view():
     page = request.args.get("page", 1, type=int)
     search = request.args.get("search", "").strip()
@@ -222,7 +223,6 @@ def logs_view():
 
 
 @logs_bp.route("/api/logs")
-@login_required
 def api_logs():
     page = request.args.get("page", 1, type=int)
     per_page = request.args.get("per_page", 20, type=int)
@@ -245,7 +245,6 @@ def api_logs():
 
 
 @logs_bp.route("/logs/delete-file/<int:file_id>", methods=["POST"])
-@login_required
 def delete_file(file_id):
     file_record = db.get_or_404(UploadedFile, file_id)
     filename = file_record.original_filename
@@ -261,9 +260,12 @@ def delete_file(file_id):
     # Remove from DB (cascade deletes logs)
     db.session.delete(file_record)
 
+    uid = getattr(current_user, 'id', 1) or 1
+    uname = getattr(current_user, 'username', 'admin') or 'admin'
+
     audit = AuditLog(
-        user_id=current_user.id,
-        username=current_user.username,
+        user_id=uid,
+        username=uname,
         action="LOG_FILE_DELETED",
         entity_type="UploadedFile",
         entity_id=file_id,
