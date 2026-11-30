@@ -33,8 +33,18 @@ document.addEventListener("DOMContentLoaded", function () {
 
   // Handle drop
   dropZone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dropZone.classList.remove("drop-zone-active");
     const files = e.dataTransfer.files;
     if (files.length > 0) {
+      try {
+        const dt = new DataTransfer();
+        dt.items.add(files[0]);
+        fileInput.files = dt.files;
+      } catch (err) {
+        console.warn("DataTransfer fallback:", err);
+      }
       handleFileSelected(files[0]);
     }
   });
@@ -84,9 +94,9 @@ document.addEventListener("DOMContentLoaded", function () {
   // Handle Form Submission with Progress Feedback
   if (uploadForm) {
     uploadForm.addEventListener("submit", function () {
-      submitBtn.disabled = true;
-      submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Analyzing & Ingesting Logs...';
       uploadProgress.style.display = "block";
+      submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Analyzing & Ingesting Logs...';
+      setTimeout(() => { submitBtn.disabled = true; }, 20);
 
       let progress = 20;
       const interval = setInterval(() => {

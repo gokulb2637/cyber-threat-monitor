@@ -34,7 +34,6 @@ def incidents_view():
     if sort_by == "first_detected":
         query = query.order_by(Incident.first_detected.desc())
     elif sort_by == "severity":
-        # Order by id or custom
         query = query.order_by(Incident.id.desc())
     else:
         query = query.order_by(Incident.last_detected.desc())
@@ -55,11 +54,16 @@ def incidents_view():
 @incidents_bp.route("/incidents/<int:incident_id>")
 @login_required
 def incident_detail(incident_id):
-    incident = Incident.query.get_or_404(incident_id)
+    incident = db.get_or_404(Incident, incident_id)
 
     # Fetch associated logs for this IP within the incident window (+/- 5 minutes)
     window_start = incident.first_detected - timedelta(minutes=5)
     window_end = incident.last_detected + timedelta(minutes=5)
+
+    if hasattr(window_start, "tzinfo") and window_start.tzinfo is not None:
+        window_start = window_start.replace(tzinfo=None)
+    if hasattr(window_end, "tzinfo") and window_end.tzinfo is not None:
+        window_end = window_end.replace(tzinfo=None)
     
     associated_logs = (
         Log.query.filter(
@@ -85,7 +89,7 @@ def incident_detail(incident_id):
 @incidents_bp.route("/incidents/<int:incident_id>/status", methods=["POST"])
 @login_required
 def update_status(incident_id):
-    incident = Incident.query.get_or_404(incident_id)
+    incident = db.get_or_404(Incident, incident_id)
     new_status = request.form.get("status", "").strip()
 
     valid_statuses = ["Open", "Investigating", "Resolved", "False Positive"]
@@ -116,7 +120,7 @@ def update_status(incident_id):
 @incidents_bp.route("/incidents/<int:incident_id>/notes", methods=["POST"])
 @login_required
 def add_note(incident_id):
-    incident = Incident.query.get_or_404(incident_id)
+    incident = db.get_or_404(Incident, incident_id)
     note_text = request.form.get("note", "").strip()
 
     if not note_text:

@@ -38,23 +38,31 @@ class AlertManager:
             thresh_val = item.get("threshold_value")
 
             # Deduplication: Check if there is an existing Open or Investigating incident for this IP and type
-            # within the last 10 minutes
-            recent_threshold = datetime.now(timezone.utc) - timedelta(minutes=10)
+            # covering the same time interval (within 10 minutes of first_detected / last_detected)
+            window_pad = timedelta(minutes=10)
+            f_time = first_time.replace(tzinfo=None) if hasattr(first_time, "tzinfo") and first_time.tzinfo else first_time
+            l_time = last_time.replace(tzinfo=None) if hasattr(last_time, "tzinfo") and last_time.tzinfo else last_time
+
             existing_incident = (
                 Incident.query.filter(
                     Incident.source_ip == ip,
                     Incident.incident_type == itype,
                     Incident.status.in_(["Open", "Investigating"]),
-                    Incident.last_detected >= recent_threshold,
+                    Incident.first_detected <= l_time + window_pad,
+                    Incident.last_detected >= f_time - window_pad,
                 )
                 .order_by(Incident.last_detected.desc())
                 .first()
             )
 
             if existing_incident:
-                # Update existing incident last_detected timestamp and observed value
-                existing_incident.last_detected = last_time
+                # Update existing incident timestamps and observed value
+                if l_time > (existing_incident.last_detected.replace(tzinfo=None) if existing_incident.last_detected.tzinfo else existing_incident.last_detected):
+                    existing_incident.last_detected = last_time
+                if f_time < (existing_incident.first_detected.replace(tzinfo=None) if existing_incident.first_detected.tzinfo else existing_incident.first_detected):
+                    existing_incident.first_detected = first_time
                 existing_incident.observed_value = obs_val
+                existing_incident.updated_at = datetime.now(timezone.utc)
                 # Update severity if escalated
                 if SeverityClassifier.get_weight(sev) > SeverityClassifier.get_weight(existing_incident.severity):
                     existing_incident.severity = sev

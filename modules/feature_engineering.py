@@ -107,7 +107,13 @@ def extract_ip_window_features(log_records, window_minutes=5):
                     "distinct_resources": distinct_res,
                 })
 
-            curr_window_start = curr_window_end
+                curr_window_start = curr_window_end
+            else:
+                # If window was empty, jump forward to the next log timestamp in this IP group to avoid unnecessary stepping
+                next_events = ip_group[ip_group["timestamp"] >= curr_window_end]
+                if next_events.empty:
+                    break
+                curr_window_start = next_events["timestamp"].min()
 
     feature_df = pd.DataFrame(feature_rows, columns=FEATURE_COLUMNS)
     # Fill any potential NaNs

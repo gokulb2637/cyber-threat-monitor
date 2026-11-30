@@ -38,17 +38,24 @@
           </div>
         </div>
 
-        <!-- Retrain ML Model Action -->
+        <!-- ML Retrain & Sample Telemetry Actions -->
         <hr class="border-secondary my-4">
         <h6 class="text-white mb-2"><i class="bi bi-robot text-primary me-1"></i> Machine Learning Baseline Training</h6>
         <p class="text-muted small mb-3">
           Isolation Forest operates on an unsupervised multidimensional baseline of normal access frequency, failed-login ratios, error rates, and resource distributions. Retraining generates a refreshed 2,500-sample baseline.
         </p>
-        <form method="POST" action="{{ url_for('settings.retrain_model') }}">
-          <button type="submit" class="btn btn-soc-outline btn-sm">
-            <i class="bi bi-arrow-repeat me-1"></i> Retrain Isolation Forest Model
-          </button>
-        </form>
+        <div class="d-flex flex-wrap gap-2">
+          <form method="POST" action="{{ url_for('settings.retrain_model') }}">
+            <button type="submit" class="btn btn-soc-outline btn-sm">
+              <i class="bi bi-arrow-repeat me-1"></i> Retrain Isolation Forest Model
+            </button>
+          </form>
+          <form method="POST" action="{{ url_for('settings.load_sample_data') }}">
+            <button type="submit" class="btn btn-soc-outline btn-sm">
+              <i class="bi bi-database-add me-1"></i> Load / Re-seed Sample Telemetry
+            </button>
+          </form>
+        </div>
       </div>
     </div>
   </div>

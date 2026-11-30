@@ -58,17 +58,27 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 });
 
+function setElText(id, val) {
+  const el = document.getElementById(id);
+  if (el) {
+    el.innerText = (val !== undefined && val !== null) ? val.toLocaleString() : "0";
+  }
+}
+
 // 1. Fetch & update metric cards
 function loadStatistics() {
   fetch("/api/statistics")
-    .then((res) => res.json())
+    .then((res) => {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    })
     .then((data) => {
-      document.getElementById("stat-total-logs").innerText = data.total_logs.toLocaleString();
-      document.getElementById("stat-total-incidents").innerText = data.total_incidents.toLocaleString();
-      document.getElementById("stat-critical-alerts").innerText = data.critical_alerts.toLocaleString();
-      document.getElementById("stat-high-alerts").innerText = data.high_alerts.toLocaleString();
-      document.getElementById("stat-suspicious-ips").innerText = data.suspicious_ips.toLocaleString();
-      document.getElementById("stat-failed-logins").innerText = data.failed_logins.toLocaleString();
+      setElText("stat-total-logs", data.total_logs);
+      setElText("stat-total-incidents", data.total_incidents);
+      setElText("stat-critical-alerts", data.critical_alerts);
+      setElText("stat-high-alerts", data.high_alerts);
+      setElText("stat-suspicious-ips", data.suspicious_ips);
+      setElText("stat-failed-logins", data.failed_logins);
     })
     .catch((err) => console.error("Error loading stats:", err));
 }

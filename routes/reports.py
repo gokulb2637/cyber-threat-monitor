@@ -90,12 +90,18 @@ def generate_report():
 @reports_bp.route("/reports/download/<int:report_id>")
 @login_required
 def download_report(report_id):
-    record = ReportHistory.query.get_or_404(report_id)
+    record = db.get_or_404(ReportHistory, report_id)
     file_path = Path(record.file_path).resolve()
+    report_dir = Path(current_app.config["REPORT_FOLDER"]).resolve()
 
     # Path traversal protection
-    report_dir = Path(current_app.config["REPORT_FOLDER"]).resolve()
-    if not str(file_path).startswith(str(report_dir)) or not file_path.exists():
+    try:
+        file_path.relative_to(report_dir)
+        is_safe = file_path.exists() and file_path.is_file()
+    except ValueError:
+        is_safe = False
+
+    if not is_safe:
         flash("Requested report file does not exist on server.", "danger")
         return redirect(url_for("reports.reports_view"))
 

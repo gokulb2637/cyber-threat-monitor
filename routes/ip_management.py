@@ -81,7 +81,7 @@ def add_ip():
 @ip_mgmt_bp.route("/ip-management/delete/<int:ip_id>", methods=["POST"])
 @login_required
 def delete_ip(ip_id):
-    item = BlockedIP.query.get_or_404(ip_id)
+    item = db.get_or_404(BlockedIP, ip_id)
     ip_str = item.ip_address
 
     db.session.delete(item)

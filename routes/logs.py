@@ -247,7 +247,7 @@ def api_logs():
 @logs_bp.route("/logs/delete-file/<int:file_id>", methods=["POST"])
 @login_required
 def delete_file(file_id):
-    file_record = UploadedFile.query.get_or_404(file_id)
+    file_record = db.get_or_404(UploadedFile, file_id)
     filename = file_record.original_filename
 
     # Delete physical file if exists

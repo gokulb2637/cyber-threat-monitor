@@ -11,8 +11,15 @@ class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY", "soc-default-super-secret-key-329487293")
     
     # Database
-    db_path = BASE_DIR / "cybersecurity.db"
-    SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL", f"sqlite:///{db_path}")
+    db_file = (BASE_DIR / "instance" / "cybersecurity.db").resolve()
+    db_file.parent.mkdir(parents=True, exist_ok=True)
+    raw_db_url = os.environ.get("DATABASE_URL")
+    if raw_db_url and ":memory:" in raw_db_url:
+        SQLALCHEMY_DATABASE_URI = raw_db_url
+    elif raw_db_url and raw_db_url.startswith("sqlite:///") and len(raw_db_url) > 10 and not raw_db_url.endswith("cybersecurity.db"):
+        SQLALCHEMY_DATABASE_URI = raw_db_url
+    else:
+        SQLALCHEMY_DATABASE_URI = f"sqlite:///{db_file.as_posix()}"
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
     # Directories

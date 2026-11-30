@@ -45,12 +45,29 @@ function markAlertRead(alertId, btnElement) {
       if (data.success) {
         const card = document.getElementById(`alert-row-${alertId}`);
         if (card) {
-          card.classList.remove("unread-alert");
+          card.classList.remove("unread-alert", "table-active");
           card.classList.add("read-alert");
+          const statusBadge = card.querySelector(".badge.bg-danger");
+          if (statusBadge) {
+            statusBadge.classList.replace("bg-danger", "bg-secondary");
+            statusBadge.innerText = "Read";
+          }
         }
         if (btnElement) {
           btnElement.disabled = true;
-          btnElement.innerHTML = '<i class="bi bi-check-all"></i> Read';
+          btnElement.innerHTML = '<i class="bi bi-check2"></i>';
+          btnElement.classList.replace("btn-outline-success", "btn-secondary");
+        }
+        // Immediately decrement navigation badge
+        const navBadge = document.getElementById("nav-unread-badge");
+        if (navBadge) {
+          const current = parseInt(navBadge.innerText, 10) || 0;
+          if (current > 1) {
+            navBadge.innerText = current - 1;
+          } else {
+            navBadge.style.display = "none";
+            navBadge.innerText = "0";
+          }
         }
       }
     })

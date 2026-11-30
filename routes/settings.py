@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app
 from flask_login import login_required, current_user
 from database.db import db
-from database.models import DetectionRule, User, AuditLog, UploadedFile, Log
+from database.models import DetectionRule, User, AuditLog
 from modules.ml_detector import MLAnomalyDetector
 
 settings_bp = Blueprint("settings", __name__)
@@ -17,7 +17,7 @@ def detection_rules_view():
 @settings_bp.route("/detection-rules/update/<int:rule_id>", methods=["POST"])
 @login_required
 def update_rule(rule_id):
-    rule = DetectionRule.query.get_or_404(rule_id)
+    rule = db.get_or_404(DetectionRule, rule_id)
     
     threshold_val = request.form.get("threshold", "").strip()
     time_window_val = request.form.get("time_window", "").strip()
@@ -57,7 +57,7 @@ def settings_view():
     
     system_stats = {
         "python_version": "3.14 (Verified)",
-        "database": "SQLite 3 (cybersecurity.db)",
+        "database": "SQLite 3 (instance/cybersecurity.db)",
         "ml_status": "Trained & Loaded" if model_exists else "Not Trained",
         "total_rules": DetectionRule.query.count(),
         "total_users": User.query.count(),
@@ -122,5 +122,18 @@ def retrain_model():
         flash("Isolation Forest baseline model retrained and saved successfully.", "success")
     except Exception as e:
         flash(f"Error retraining ML model: {str(e)}", "danger")
+
+    return redirect(url_for("settings.settings_view"))
+
+
+@settings_bp.route("/settings/load-sample-data", methods=["POST"])
+@login_required
+def load_sample_data():
+    try:
+        from scripts.load_sample_data import load_samples
+        load_samples()
+        flash("Simulated sample telemetry datasets loaded and processed successfully.", "success")
+    except Exception as e:
+        flash(f"Error loading sample data: {str(e)}", "danger")
 
     return redirect(url_for("settings.settings_view"))
